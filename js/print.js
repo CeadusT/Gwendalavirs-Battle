@@ -262,43 +262,51 @@ function prismGradient(ctx, x0, x1, fadeEnd = false) {
 }
 
 /* Coût : pastille à la couleur de l'élément (losange pour les Dessins), comme l'attribut. */
-function drawCost(ctx, c, cx, cy, full) {
-  const r = 1.125 * EM;   // diamètre 2,25 em
+/* Gemme de coût (mêmes cotes que .gw-cost) : fond sombre cerclé de l'élément, liseré doré,
+   chiffre blanc. Losange pour les Dessins. */
+const COST_R = 1.48 * EM;
+function drawCost(ctx, c, cx, cy) {
   const pal = cardPalette(c);
-  const fill = size => {
-    const g = ctx.createRadialGradient(cx - size * 0.3, cy - size * 0.4, 1, cx, cy, size);
-    g.addColorStop(0, pal.light);
-    g.addColorStop(0.7, pal.el);
-    return g;
+  const ring = 0.224 * EM;
+  const shape = inset => {
+    ctx.beginPath();
+    if (cardKind(c) === 'drawing') {
+      const d = 1.67 * EM - inset;
+      ctx.moveTo(cx, cy - d);
+      ctx.lineTo(cx + d, cy);
+      ctx.lineTo(cx, cy + d);
+      ctx.lineTo(cx - d, cy);
+      ctx.closePath();
+    } else {
+      ctx.arc(cx, cy, COST_R - inset, 0, Math.PI * 2);
+    }
   };
-  ctx.beginPath();
-  if (cardKind(c) === 'drawing') {
-    const d = 1.38 * EM;
-    ctx.moveTo(cx, cy - d);
-    ctx.lineTo(cx + d, cy);
-    ctx.lineTo(cx, cy + d);
-    ctx.lineTo(cx - d, cy);
-    ctx.closePath();
-    ctx.fillStyle = fill(d);
-  } else {
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = fill(r);
-  }
+  ctx.save();
+  shape(-0.064 * EM);
+  ctx.fillStyle = '#f3dc9a';
+  ctx.shadowColor = 'rgba(0,0,0,.7)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 3;
   ctx.fill();
-  ctx.lineWidth = full ? 3 : 4;
-  ctx.strokeStyle = '#e9d9a8';
-  ctx.stroke();
-  ctx.fillStyle = '#fffaf0';
-  ctx.font = `700 ${1.125 * EM}px ${CARD_THEME.fontTitle}`;
+  ctx.shadowColor = 'transparent';
+  shape(0);
+  ctx.fillStyle = pal.el;
+  ctx.fill();
+  shape(ring);
+  const g = ctx.createRadialGradient(cx - COST_R * 0.2, cy - COST_R * 0.3, 1, cx, cy, COST_R);
+  g.addColorStop(0, '#2a2219');
+  g.addColorStop(0.75, '#0b0805');
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = `700 ${1.6 * EM}px ${CARD_THEME.fontTitle}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.shadowColor = 'rgba(0,0,0,.55)';
-  ctx.shadowBlur = 4;
+  ctx.shadowColor = '#000';
+  ctx.shadowBlur = 5;
   ctx.shadowOffsetY = 2;
-  ctx.fillText(String(c.spire), cx, cy + 2);
-  ctx.shadowColor = 'transparent';
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
+  ctx.fillText(String(c.spire), cx, cy + 3);
+  ctx.restore();
 }
 
 /* Médaillon de Réaction (picto + valeur), à la place de l'élément en haut à droite. */
@@ -410,60 +418,57 @@ function drawTypeLine(ctx, c, x, cy, right, colors, full) {
 }
 
 /* Médaillon ATK | PV, aligné à droite du pied de carte (même tracé que .gw-stats). */
-function drawStats(ctx, c, right, cy, full) {
-  const parts = [];
-  if (c.showAttack) parts.push({ kind: 'attack', label: String(c.attack) });
-  if (c.showHealth) parts.push({ kind: 'health', label: String(c.health) });
-  if (!parts.length) return 0;
-  const fs = 0.8125 * EM;
-  const iconSize = fs;
-  const iconGap = 0.25 * fs;
-  const sepGap = 0.55 * fs;
-  const pad = 0.7 * fs;
-  const h = 1.846 * fs;
-  ctx.font = `700 ${fs}px ${CARD_THEME.fontTitle}`;
-  for (const p of parts) p.w = iconSize + iconGap + ctx.measureText(p.label).width;
-  const w = pad * 2 + parts.reduce((n, p) => n + p.w, 0) + (parts.length - 1) * (sepGap * 2 + 1);
-  const x = right - w;
-  roundRect(ctx, x, cy - h / 2, w, h, h / 2);
-  ctx.fillStyle = full ? 'rgba(10,9,7,.55)' : '#1a1610';
+/* ATK et PV : gros médaillons aux coins du bas (mêmes cotes que .gw-stat). */
+const STAT_R = 1.45 * EM;
+function drawStatMedal(ctx, cx, cy, label, kind) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, STAT_R, 0, Math.PI * 2);
+  const g = ctx.createRadialGradient(cx - STAT_R * 0.2, cy - STAT_R * 0.3, 1, cx, cy, STAT_R);
+  g.addColorStop(0, kind === 'health' ? '#c9473c' : '#4a3a28');
+  g.addColorStop(0.75, kind === 'health' ? '#5e1712' : '#140f09');
+  ctx.fillStyle = g;
+  ctx.shadowColor = 'rgba(0,0,0,.65)';
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetY = 2;
   ctx.fill();
-  ctx.lineWidth = full ? 2 : 3;
-  ctx.strokeStyle = full ? 'rgba(232,212,156,.8)' : CARD_THEME.gold;
+  ctx.shadowColor = 'transparent';
+  ctx.lineWidth = 0.145 * EM;
+  ctx.strokeStyle = '#f3dc9a';
   ctx.stroke();
-  let px = x + pad;
-  parts.forEach((p, i) => {
-    if (i > 0) {
-      px += sepGap;
-      ctx.fillStyle = 'rgba(232,212,156,.45)';
-      ctx.fillRect(px, cy - h / 2 + 0.35 * fs, 1, h - 0.7 * fs);
-      px += 1 + sepGap;
-    }
-    if (p.kind === 'health') fillIcon(ctx, HEALTH_ICON, px + iconSize / 2, cy, iconSize, '#e07a6e');
-    else strokeIcon(ctx, ATTACK_ICON, px + iconSize / 2, cy, iconSize, CARD_THEME.goldLight, 2);
-    ctx.fillStyle = full ? '#fbf3df' : '#f6ecd2';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(p.label, px + iconSize + iconGap, cy + 2);
-    px += p.w;
-  });
-  return w;
+  const icon = 0.725 * EM;
+  if (kind === 'health') fillIcon(ctx, HEALTH_ICON, cx, cy - 0.78 * EM, icon, '#f3dc9a');
+  else strokeIcon(ctx, ATTACK_ICON, cx, cy - 0.78 * EM, icon, '#f3dc9a', 2);
+  ctx.fillStyle = '#fff';
+  ctx.font = `700 ${1.45 * EM}px ${CARD_THEME.fontTitle}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = '#000';
+  ctx.shadowBlur = 5;
+  ctx.shadowOffsetY = 2;
+  ctx.fillText(label, cx, cy + 0.32 * EM);
+  ctx.restore();
 }
 
-function drawFooter(ctx, c, left, right, cy, full) {
-  const statsW = drawStats(ctx, c, right, cy, full);
+function drawStats(ctx, c, medals) {
+  if (c.showAttack) drawStatMedal(ctx, medals.left, medals.cy, String(c.attack), 'attack');
+  if (c.showHealth) drawStatMedal(ctx, medals.right, medals.cy, String(c.health), 'health');
+}
+
+/* Pied de carte : nom du set centré entre les deux médaillons ATK / PV. */
+function drawFooter(ctx, c, left, right, cy, full, medals) {
   const fs = 0.5625 * EM;
   ctx.font = `500 ${fs}px ${CARD_THEME.fontCaps}`;
   ctx.letterSpacing = '1px';
   ctx.fillStyle = full ? 'rgba(241,232,212,.6)' : '#6d5d45';
-  ctx.textAlign = 'left';
+  ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const x = left + 0.4 * fs;
-  const maxW = right - x - statsW - (statsW ? 0.5 * EM : 0);
+  const maxW = right - left - 2 * 3.4 * EM;
   let set = c.set || SETS[0];
   while (ctx.measureText(set).width > maxW && set.length > 4) set = `${set.slice(0, -2)}…`;
-  ctx.fillText(set, x, cy);
+  ctx.fillText(set, (left + right) / 2, cy);
   ctx.letterSpacing = '0px';
+  drawStats(ctx, c, medals);
 }
 
 async function renderCardJpeg(c, lowInk = false) {
@@ -514,8 +519,8 @@ async function renderCardJpeg(c, lowInk = false) {
 
     const headY = 0.5 * EM + 1.8125 * EM;
     const padX = EM;
-    if (showCost) drawCost(ctx, c, padX + 1.125 * EM, headY, true);
-    const nameLeft = padX + (showCost ? 2.25 * EM + 0.5 * EM : 0);
+    if (showCost) drawCost(ctx, c, padX + COST_R, headY);
+    const nameLeft = padX + (showCost ? 2 * COST_R + 0.5 * EM : 0);
     const nameRight = W - padX - (isHero ? 0 : (cardReaction(c) ? 2.6 : 2.125) * EM + 0.5 * EM);
     drawName(ctx, c, nameLeft, nameRight, headY, true);
     const reaction = cardReaction(c);
@@ -551,7 +556,7 @@ async function renderCardJpeg(c, lowInk = false) {
     });
     ctx.shadowColor = 'transparent';
     ctx.shadowBlur = 0;
-    drawFooter(ctx, c, EM, W - EM, H - 0.875 * EM - 0.8125 * EM, true);
+    drawFooter(ctx, c, EM, W - EM, H - 0.875 * EM - 0.8125 * EM, true, { left: 0.565 * EM + STAT_R, right: W - 0.565 * EM - STAT_R, cy: H - 0.365 * EM - STAT_R });
   } else {
     // Cadre : encre (ou or pour un Héros), puis corps arrondi avec filet d'or.
     if (isHero) {
@@ -590,8 +595,8 @@ async function renderCardJpeg(c, lowInk = false) {
 
     const headY = by + 1.8125 * EM;
     const padX = 0.5625 * EM;
-    if (showCost) drawCost(ctx, c, bx + padX + 1.125 * EM, headY, false);
-    const nameLeft = bx + padX + (showCost ? 2.25 * EM : 0) + 0.5 * EM;
+    if (showCost) drawCost(ctx, c, bx + 0.35 * EM + COST_R, headY);
+    const nameLeft = bx + (showCost ? 0.35 * EM + 2 * COST_R : padX) + 0.5 * EM;
     const nameRight = bx + bw - padX - (isHero ? 0 : cardReaction(c) ? 2.6 * EM : 2.125 * EM) - 0.5 * EM;
     drawName(ctx, c, nameLeft, nameRight, headY, false);
     const reaction = cardReaction(c);
@@ -657,7 +662,7 @@ async function renderCardJpeg(c, lowInk = false) {
     drawTypeLine(ctx, c, bx + 0.75 * EM + typeInset * 0.6, typeTop + typeH / 2 + 1, bx + bw - 0.75 * EM - typeInset * 0.6, typeColors, false);
 
     // Texte et pied
-    const footH = 2 * EM;
+    const footH = 2.4 * EM;
     const textTop = typeTop + typeH;
     const footTop = by + bh - footH;
     const textBg = ctx.createLinearGradient(0, textTop, 0, footTop);
@@ -677,7 +682,7 @@ async function renderCardJpeg(c, lowInk = false) {
       maxWidthAtY: () => bw - 2 * 0.94 * EM,
       baseStyle: { ...ts, color: CARD_THEME.text },
     });
-    drawFooter(ctx, c, bx + 0.5 * EM, bx + bw - 0.5 * EM, footTop + (footH - 0.25 * EM) / 2, false);
+    drawFooter(ctx, c, bx, bx + bw, footTop + (footH - 0.25 * EM) / 2, false, { left: bx + 0.22 * EM + STAT_R, right: bx + bw - 0.22 * EM - STAT_R, cy: by + bh - 0.22 * EM - STAT_R });
     ctx.restore();
     roundRect(ctx, bx + 1, by + 1, bw - 2, bh - 2, 20);
     ctx.lineWidth = 2;
