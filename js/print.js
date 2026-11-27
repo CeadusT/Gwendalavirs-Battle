@@ -420,6 +420,7 @@ function drawTypeLine(ctx, c, x, cy, right, colors, full) {
 /* Médaillon ATK | PV, aligné à droite du pied de carte (même tracé que .gw-stats). */
 /* ATK et PV : gros médaillons aux coins du bas (mêmes cotes que .gw-stat). */
 const STAT_R = 1.45 * EM;
+const STAT_EDGE = 0.72 * EM;   // écart au bord de la carte, identique pour tous les cadres
 function drawStatMedal(ctx, cx, cy, label, kind) {
   ctx.save();
   ctx.beginPath();
@@ -556,7 +557,7 @@ async function renderCardJpeg(c, lowInk = false) {
     });
     ctx.shadowColor = 'transparent';
     ctx.shadowBlur = 0;
-    drawFooter(ctx, c, EM, W - EM, H - 0.875 * EM - 0.8125 * EM, true, { left: 0.565 * EM + STAT_R, right: W - 0.565 * EM - STAT_R, cy: H - 0.365 * EM - STAT_R });
+    drawFooter(ctx, c, EM, W - EM, H - 0.875 * EM - 0.8125 * EM, true, { left: STAT_EDGE + STAT_R, right: W - STAT_EDGE - STAT_R, cy: H - STAT_EDGE - STAT_R });
   } else {
     // Cadre : encre (ou or pour un Héros), puis corps arrondi avec filet d'or.
     if (isHero) {
@@ -682,7 +683,7 @@ async function renderCardJpeg(c, lowInk = false) {
       maxWidthAtY: () => bw - 2 * 0.94 * EM,
       baseStyle: { ...ts, color: CARD_THEME.text },
     });
-    drawFooter(ctx, c, bx, bx + bw, footTop + (footH - 0.25 * EM) / 2, false, { left: bx + 0.22 * EM + STAT_R, right: bx + bw - 0.22 * EM - STAT_R, cy: by + bh - 0.22 * EM - STAT_R });
+    drawFooter(ctx, c, bx, bx + bw, footTop + (footH - 0.25 * EM) / 2, false, { left: STAT_EDGE + STAT_R, right: W - STAT_EDGE - STAT_R, cy: H - STAT_EDGE - STAT_R });
     ctx.restore();
     roundRect(ctx, bx + 1, by + 1, bw - 2, bh - 2, 20);
     ctx.lineWidth = 2;

@@ -1433,14 +1433,15 @@ body.draggingCard * {
   padding: 0 3.4em;
 }
 
+/* Même écart au bord que sur une carte normale : 0,72 em (11,5 px) du bord de la carte. */
 .gw--full .gw-stat--attack {
-  left: -.3em;
-  bottom: -.35em;
+  left: -.195em;
+  bottom: -.109em;
 }
 
 .gw--full .gw-stat--health {
-  right: -.3em;
-  bottom: -.35em;
+  right: -.195em;
+  bottom: -.109em;
 }
 
 .gw--full .gw-set {
