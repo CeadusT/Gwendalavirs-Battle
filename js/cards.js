@@ -349,6 +349,8 @@ function cardMarkup(c, { quick = false, studio = false } = {}) {
     + `<div class="gw-head"${zone('color')}>${cost}<h3 class="gw-name" style="font-size:max(var(--card-name-min,0px),${nameSizeEm(c.name, c.fullArt)}em)"${editable('name')}>${escapeHtml(c.name)}</h3>${element}</div>`
     + `<div class="gw-rules"><div class="gw-type"${zone('color')}>${quill}<span class="gw-typeName"${zone('type')} style="${styleCss(c.typeStyle, DEFAULT_TYPE_STYLE)}">${escapeHtml(c.type)}</span>${subtype}<span class="gw-rarity" style="background:${RARITY_COLORS[c.rarity] || RARITY_COLORS.Commun}" title="Rareté ${escapeHtml(c.rarity)}"></span></div>`
     + `<div class="gw-text" style="${textStyle}"${editable('text')}>${scaledCardText(c.text)}</div></div>`
-    + `<div class="gw-foot"${zone('stats')}><span class="gw-set"${zone('set')}>${escapeHtml(c.set)}</span>${stats}</div>`
-    + `${deckCount}</div></div>`;
+    + `<div class="gw-foot"${zone('stats')}>${stats}</div>`
+    + `${deckCount}</div>`
+    // Le set est écrit dans le contour noir, sous le cadre intérieur.
+    + `<span class="gw-set"${zone('set')}>${escapeHtml(c.set)}</span></div>`;
 }

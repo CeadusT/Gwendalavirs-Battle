@@ -959,7 +959,7 @@ body.draggingCard * {
   position: relative;
   height: 100%;
   box-sizing: border-box;
-  padding: .4375em;
+  padding: .4375em .4375em 1.15em;
   background: #15110c;
   color: #241c13;
   font-family: 'Alegreya',Georgia,serif;
@@ -977,7 +977,7 @@ body.draggingCard * {
   flex-direction: column;
   overflow: hidden;
   border-radius: .625em;
-  border: 1px solid #c9a45c;
+  border: .125em solid var(--el);
   background: #efe6d2;
 }
 
@@ -1063,9 +1063,10 @@ body.draggingCard * {
 }
 
 .gw-el {
-  flex: 0 0 2.125em;
-  width: 2.125em;
-  height: 2.125em;
+  /* Même taille que la gemme de coût (2,96 em). */
+  flex: 0 0 2.96em;
+  width: 2.96em;
+  height: 2.96em;
   box-sizing: border-box;
   border-radius: 50%;
   border: .125em solid #e9d9a8;
@@ -1076,9 +1077,9 @@ body.draggingCard * {
 }
 
 .gw-react {
-  flex: 0 0 2.6em;
-  width: 2.6em;
-  height: 2.6em;
+  flex: 0 0 2.96em;
+  width: 2.96em;
+  height: 2.96em;
   flex-direction: column;
   background: radial-gradient(circle at 35% 30%,var(--el-light),var(--el) 70%);
   box-shadow: 0 .1em .3em rgba(0,0,0,.55);
@@ -1087,15 +1088,15 @@ body.draggingCard * {
 .gw-react b {
   font-family: 'Cinzel',Georgia,serif;
   font-weight: 700;
-  font-size: .95em;
+  font-size: 1.15em;
   line-height: 1;
   color: #fffaf0;
   text-shadow: 0 1px 2px rgba(0,0,0,.6);
 }
 
 .gw-el.gw-react svg {
-  width: .95em;
-  height: .95em;
+  width: 1.15em;
+  height: 1.15em;
   margin-bottom: .05em;
   stroke-width: 2.2;
 }
@@ -1106,14 +1107,14 @@ body.draggingCard * {
 }
 
 .gw--full .gw-el.gw-react svg {
-  width: .95em;
-  height: .95em;
+  width: 1.15em;
+  height: 1.15em;
   stroke: #fffaf0;
 }
 
 .gw-el svg {
-  width: 1.125em;
-  height: 1.125em;
+  width: 1.5em;
+  height: 1.5em;
   fill: none;
   stroke: #fffaf0;
   stroke-width: 1.8;
@@ -1191,24 +1192,22 @@ body.draggingCard * {
 /* Pied de carte : set à gauche · médaillon ATK | PV à droite */
 .gw-foot {
   flex: 0 0 2.4em;
-  box-sizing: border-box;
-  padding: 0 3.4em .25em;
-  display: grid;
-  grid-template-columns: minmax(0,1fr);
-  align-items: center;
   background: var(--el-text-bottom,#e8ddc5);
 }
 
 /* ATK et PV : gros médaillons séparés aux coins du bas (ATK à gauche, PV à droite). */
 .gw-stats {
-  display: contents;
+  /* ATK puis PV, côte à côte en bas à droite. */
+  position: absolute;
+  z-index: 3;
+  right: .3em;
+  bottom: .3em;
+  display: flex;
+  gap: .25em;
 }
 
 .gw-stat {
   /* font-size 1.45em : chiffre ≈ 23 px sur une carte de 315 px. */
-  position: absolute;
-  z-index: 3;
-  bottom: .15em;
   width: 2em;
   height: 2em;
   box-sizing: border-box;
@@ -1228,12 +1227,10 @@ body.draggingCard * {
 }
 
 .gw-stat--attack {
-  left: .15em;
   background: radial-gradient(circle at 40% 35%,#4a3a28,#140f09 75%);
 }
 
 .gw-stat--health {
-  right: .15em;
   background: radial-gradient(circle at 40% 35%,#c9473c,#5e1712 75%);
 }
 
@@ -1258,11 +1255,17 @@ body.draggingCard * {
 }
 
 .gw-set {
+  /* Dans le contour noir, sous le cadre intérieur (em du set : 1 em = 9 px). */
+  position: absolute;
+  left: 3.5em;
+  right: 3.5em;
+  bottom: .52em;
   text-align: center;
   font-family: 'Alegreya Sans SC','Alegreya',sans-serif;
   font-size: .5625em;
   letter-spacing: .06em;
-  color: #6d5d45;
+  line-height: 1;
+  color: rgba(232,212,156,.75);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1310,7 +1313,7 @@ body.draggingCard * {
   inset: .4375em;
   z-index: 4;
   border-radius: .625em;
-  border: 1px solid rgba(232,212,156,.35);
+  border: .125em solid var(--el);
   pointer-events: none;
 }
 
@@ -1356,8 +1359,8 @@ body.draggingCard * {
 }
 
 .gw--full .gw-el svg {
-  width: 1.375em;
-  height: 1.375em;
+  width: 1.75em;
+  height: 1.75em;
   stroke: var(--el-light);
   filter: drop-shadow(0 1px 3px rgba(0,0,0,.9));
 }
@@ -1428,20 +1431,27 @@ body.draggingCard * {
   background: none;
 }
 
-/* En full art, le pied est positionné : les médaillons se calent sur ses bords. */
-.gw--full .gw-foot {
-  padding: 0 3.4em;
+/* Full art : le pied est positionné, les médaillons se calent dans son coin droit. */
+.gw--full .gw-stats {
+  right: -.2em;
+  bottom: -.15em;
 }
 
-/* Même écart au bord que sur une carte normale : 0,72 em (11,5 px) du bord de la carte. */
-.gw--full .gw-stat--attack {
-  left: -.195em;
-  bottom: -.109em;
+.gw--full .gw-set {
+  z-index: 5;
+  left: 2.2em;
+  right: 14em;
+  bottom: 2.1em;
+  text-align: left;
 }
 
-.gw--full .gw-stat--health {
-  right: -.195em;
-  bottom: -.109em;
+/* Sur les contours clairs (légendaire irisé, Héros doré), le set s'écrit en sombre. */
+.gw--legend:not(.gw--full) .gw-set {
+  color: #4a3a5e;
+}
+
+.gw--hero:not(.gw--full) .gw-set {
+  color: #4a3510;
 }
 
 .gw--full .gw-set {
@@ -1459,9 +1469,13 @@ body.draggingCard * {
   transform: rotate(45deg) scale(.8);
 }
 
-.gw--drawing .gw-cost > span {
+.gw-cost > span {
   display: block;
-  transform: rotate(-45deg);
+  transform: translateY(.055em);
+}
+
+.gw--drawing .gw-cost > span {
+  transform: rotate(-45deg) translateY(.055em);
 }
 
 .gw--drawing .gw-type {

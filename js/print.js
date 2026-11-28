@@ -301,18 +301,18 @@ function drawCost(ctx, c, cx, cy) {
   ctx.fillStyle = '#fff';
   ctx.font = `700 ${1.6 * EM}px ${CARD_THEME.fontTitle}`;
   ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
+  ctx.textBaseline = 'alphabetic';
   ctx.shadowColor = '#000';
   ctx.shadowBlur = 5;
   ctx.shadowOffsetY = 2;
-  ctx.fillText(String(c.spire), cx, cy + 3);
+  ctx.fillText(String(c.spire), cx, cy + 0.36 * 1.6 * EM);
   ctx.restore();
 }
 
 /* Médaillon de Réaction (picto + valeur), à la place de l'élément en haut à droite. */
 function drawReaction(ctx, c, reaction, cx, cy) {
   const pal = cardPalette(c);
-  const r = 1.3 * EM;
+  const r = COST_R;
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -328,14 +328,14 @@ function drawReaction(ctx, c, reaction, cx, cy) {
   ctx.lineWidth = 4;
   ctx.strokeStyle = '#e9d9a8';
   ctx.stroke();
-  strokeIcon(ctx, reaction.icon, cx, cy - 0.42 * EM, 0.95 * EM, '#fffaf0', 2.2);
+  strokeIcon(ctx, reaction.icon, cx, cy - 0.5 * EM, 1.15 * EM, '#fffaf0', 2.2);
   ctx.fillStyle = '#fffaf0';
-  ctx.font = `700 ${0.95 * EM}px ${CARD_THEME.fontTitle}`;
+  ctx.font = `700 ${1.15 * EM}px ${CARD_THEME.fontTitle}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.shadowColor = 'rgba(0,0,0,.6)';
   ctx.shadowBlur = 4;
-  ctx.fillText(reaction.value, cx, cy + 0.5 * EM);
+  ctx.fillText(reaction.value, cx, cy + 0.6 * EM);
   ctx.restore();
 }
 
@@ -420,7 +420,6 @@ function drawTypeLine(ctx, c, x, cy, right, colors, full) {
 /* Médaillon ATK | PV, aligné à droite du pied de carte (même tracé que .gw-stats). */
 /* ATK et PV : gros médaillons aux coins du bas (mêmes cotes que .gw-stat). */
 const STAT_R = 1.45 * EM;
-const STAT_EDGE = 0.72 * EM;   // écart au bord de la carte, identique pour tous les cadres
 function drawStatMedal(ctx, cx, cy, label, kind) {
   ctx.save();
   ctx.beginPath();
@@ -451,25 +450,27 @@ function drawStatMedal(ctx, cx, cy, label, kind) {
   ctx.restore();
 }
 
-function drawStats(ctx, c, medals) {
-  if (c.showAttack) drawStatMedal(ctx, medals.left, medals.cy, String(c.attack), 'attack');
-  if (c.showHealth) drawStatMedal(ctx, medals.right, medals.cy, String(c.health), 'health');
+/* ATK puis PV côte à côte, le PV contre le bord droit (mêmes cotes que .gw-stats). */
+function drawStats(ctx, c, right, cy) {
+  let x = right - STAT_R;
+  if (c.showHealth) {
+    drawStatMedal(ctx, x, cy, String(c.health), 'health');
+    x -= 2 * STAT_R + 0.25 * EM;
+  }
+  if (c.showAttack) drawStatMedal(ctx, x, cy, String(c.attack), 'attack');
 }
 
-/* Pied de carte : nom du set centré entre les deux médaillons ATK / PV. */
-function drawFooter(ctx, c, left, right, cy, full, medals) {
-  const fs = 0.5625 * EM;
-  ctx.font = `500 ${fs}px ${CARD_THEME.fontCaps}`;
+/* Nom du set, dans le contour noir (style normal) ou en bas à gauche (full art). */
+function drawSet(ctx, c, x, cy, align, color, maxW) {
+  ctx.font = `500 ${0.5625 * EM}px ${CARD_THEME.fontCaps}`;
   ctx.letterSpacing = '1px';
-  ctx.fillStyle = full ? 'rgba(241,232,212,.6)' : '#6d5d45';
-  ctx.textAlign = 'center';
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
   ctx.textBaseline = 'middle';
-  const maxW = right - left - 2 * 3.4 * EM;
   let set = c.set || SETS[0];
   while (ctx.measureText(set).width > maxW && set.length > 4) set = `${set.slice(0, -2)}…`;
-  ctx.fillText(set, (left + right) / 2, cy);
+  ctx.fillText(set, x, cy);
   ctx.letterSpacing = '0px';
-  drawStats(ctx, c, medals);
 }
 
 async function renderCardJpeg(c, lowInk = false) {
@@ -508,30 +509,26 @@ async function renderCardJpeg(c, lowInk = false) {
     bottom.addColorStop(1, 'rgba(8,7,5,0)');
     ctx.fillStyle = bottom;
     ctx.fillRect(0, H * 0.47, W, H * 0.53);
-    roundRect(ctx, 14, 14, W - 28, H - 28, 20);
-    ctx.lineWidth = 2;
-    if (kind === 'legend') {
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = 'rgba(255,255,255,.85)';
-    } else {
-      ctx.strokeStyle = isHero ? 'rgba(232,212,156,.85)' : 'rgba(232,212,156,.35)';
-    }
+    // Liseré intérieur à la couleur de l'élément (comme le filet sous l'illustration).
+    roundRect(ctx, 16, 16, W - 32, H - 32, 20);
+    ctx.lineWidth = 0.125 * EM;
+    ctx.strokeStyle = kind === 'legend' ? 'rgba(255,255,255,.85)' : isHero ? 'rgba(232,212,156,.85)' : pal.el;
     ctx.stroke();
 
     const headY = 0.5 * EM + 1.8125 * EM;
     const padX = EM;
     if (showCost) drawCost(ctx, c, padX + COST_R, headY);
     const nameLeft = padX + (showCost ? 2 * COST_R + 0.5 * EM : 0);
-    const nameRight = W - padX - (isHero ? 0 : (cardReaction(c) ? 2.6 : 2.125) * EM + 0.5 * EM);
+    const nameRight = W - padX - (isHero ? 0 : 2 * COST_R + 0.5 * EM);
     drawName(ctx, c, nameLeft, nameRight, headY, true);
     const reaction = cardReaction(c);
     if (reaction) {
-      drawReaction(ctx, c, reaction, W - padX - 1.3 * EM, headY);
+      drawReaction(ctx, c, reaction, W - padX - COST_R, headY);
     } else if (!isHero) {
       ctx.save();
       ctx.shadowColor = 'rgba(0,0,0,.9)';
       ctx.shadowBlur = 6;
-      strokeIcon(ctx, COLORS[c.color]?.icon || COLORS[FALLBACK_COLOR].icon, W - padX - 1.0625 * EM, headY, 1.375 * EM, pal.light);
+      strokeIcon(ctx, COLORS[c.color]?.icon || COLORS[FALLBACK_COLOR].icon, W - padX - COST_R, headY, 1.75 * EM, pal.light);
       ctx.restore();
     }
 
@@ -557,7 +554,8 @@ async function renderCardJpeg(c, lowInk = false) {
     });
     ctx.shadowColor = 'transparent';
     ctx.shadowBlur = 0;
-    drawFooter(ctx, c, EM, W - EM, H - 0.875 * EM - 0.8125 * EM, true, { left: STAT_EDGE + STAT_R, right: W - STAT_EDGE - STAT_R, cy: H - STAT_EDGE - STAT_R });
+    drawStats(ctx, c, W - 0.8 * EM, H - 0.725 * EM - STAT_R);
+    drawSet(ctx, c, 1.25 * EM, H - 1.48 * EM, 'left', 'rgba(241,232,212,.6)', W - 9.25 * EM);
   } else {
     // Cadre : encre (ou or pour un Héros), puis corps arrondi avec filet d'or.
     if (isHero) {
@@ -578,7 +576,7 @@ async function renderCardJpeg(c, lowInk = false) {
     const bx = inset;
     const by = inset;
     const bw = W - 2 * inset;
-    const bh = H - 2 * inset;
+    const bh = H - inset - 1.15 * EM;   // bande du bas : nom du set
     roundRect(ctx, bx, by, bw, bh, 20);
     ctx.save();
     ctx.clip();
@@ -598,21 +596,21 @@ async function renderCardJpeg(c, lowInk = false) {
     const padX = 0.5625 * EM;
     if (showCost) drawCost(ctx, c, bx + 0.35 * EM + COST_R, headY);
     const nameLeft = bx + (showCost ? 0.35 * EM + 2 * COST_R : padX) + 0.5 * EM;
-    const nameRight = bx + bw - padX - (isHero ? 0 : cardReaction(c) ? 2.6 * EM : 2.125 * EM) - 0.5 * EM;
+    const nameRight = bx + bw - padX - (isHero ? 0 : 2 * COST_R) - 0.5 * EM;
     drawName(ctx, c, nameLeft, nameRight, headY, false);
     const reaction = cardReaction(c);
     if (reaction) {
-      drawReaction(ctx, c, reaction, bx + bw - padX - 1.3 * EM, headY);
+      drawReaction(ctx, c, reaction, bx + bw - padX - COST_R, headY);
     } else if (!isHero) {
-      const ex = bx + bw - padX - 1.0625 * EM;
+      const ex = bx + bw - padX - COST_R;
       ctx.beginPath();
-      ctx.arc(ex, headY, 1.0625 * EM, 0, Math.PI * 2);
+      ctx.arc(ex, headY, COST_R - 2, 0, Math.PI * 2);
       ctx.fillStyle = pal.el;
       ctx.fill();
       ctx.lineWidth = 4;
       ctx.strokeStyle = '#e9d9a8';
       ctx.stroke();
-      strokeIcon(ctx, COLORS[c.color]?.icon || COLORS[FALLBACK_COLOR].icon, ex, headY, 1.125 * EM, '#fffaf0');
+      strokeIcon(ctx, COLORS[c.color]?.icon || COLORS[FALLBACK_COLOR].icon, ex, headY, 1.5 * EM, '#fffaf0');
     }
 
     // Ligne de Type
@@ -683,12 +681,16 @@ async function renderCardJpeg(c, lowInk = false) {
       maxWidthAtY: () => bw - 2 * 0.94 * EM,
       baseStyle: { ...ts, color: CARD_THEME.text },
     });
-    drawFooter(ctx, c, bx, bx + bw, footTop + (footH - 0.25 * EM) / 2, false, { left: STAT_EDGE + STAT_R, right: W - STAT_EDGE - STAT_R, cy: H - STAT_EDGE - STAT_R });
+    const edge = 0.125 * EM;
+    drawStats(ctx, c, bx + bw - edge - 0.3 * EM, by + bh - edge - 0.3 * EM - STAT_R);
     ctx.restore();
-    roundRect(ctx, bx + 1, by + 1, bw - 2, bh - 2, 20);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = isHero ? '#fff3cf' : kind === 'legend' ? '#ffffff' : CARD_THEME.gold;
+    // Liseré intérieur à la couleur de l'élément (comme le filet sous l'illustration).
+    roundRect(ctx, bx + edge / 2, by + edge / 2, bw - edge, bh - edge, 20);
+    ctx.lineWidth = edge;
+    ctx.strokeStyle = isHero ? '#fff3cf' : kind === 'legend' ? '#ffffff' : pal.el;
     ctx.stroke();
+    const setColor = kind === 'legend' ? '#4a3a5e' : isHero ? '#4a3510' : 'rgba(232,212,156,.75)';
+    drawSet(ctx, c, W / 2, H - 0.57 * EM, 'center', setColor, W - 4 * EM);
   }
   ctx.restore();
 
