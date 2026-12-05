@@ -660,25 +660,25 @@ async function renderCardJpeg(c, lowInk = false) {
     }
     drawTypeLine(ctx, c, bx + 0.75 * EM + typeInset * 0.6, typeTop + typeH / 2 + 1, bx + bw - 0.75 * EM - typeInset * 0.6, typeColors, false);
 
-    // Texte et pied
-    const footH = 2.4 * EM;
+    // Texte jusqu'en bas ; les lignes du bas contournent les médaillons ATK / PV (comme .gw-text::before).
     const textTop = typeTop + typeH;
-    const footTop = by + bh - footH;
-    const textBg = ctx.createLinearGradient(0, textTop, 0, footTop);
+    const textBottom = by + bh;
+    const textBg = ctx.createLinearGradient(0, textTop, 0, textBottom);
     textBg.addColorStop(0, pal.textTop);
     textBg.addColorStop(1, pal.textBottom);
     ctx.fillStyle = textBg;
-    ctx.fillRect(bx, textTop, bw, footTop - textTop);
-    ctx.fillStyle = pal.textBottom;
-    ctx.fillRect(bx, footTop, bw, footH);
+    ctx.fillRect(bx, textTop, bw, textBottom - textTop);
     const ts = normalizeFontStyle(c.textStyle, DEFAULT_TEXT_STYLE);
+    const statCount = (c.showAttack ? 1 : 0) + (c.showHealth ? 1 : 0);
+    const statsZoneTop = textBottom - 3.875 * EM;
+    const statsW = statCount === 2 ? 5.91 * EM : statCount === 1 ? 2.76 * EM : 0;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     drawRichCanvasText(ctx, c.text || '', {
       x: bx + 0.94 * EM,
       startY: textTop + 0.625 * EM + ts.fontSize * 2,
-      maxY: footTop - 8,
-      maxWidthAtY: () => bw - 2 * 0.94 * EM,
+      maxY: textBottom - 0.375 * EM,
+      maxWidthAtY: y => bw - 2 * 0.94 * EM - (y > statsZoneTop + 0.3 * EM ? statsW - 0.94 * EM : 0),
       baseStyle: { ...ts, color: CARD_THEME.text },
     });
     const edge = 0.125 * EM;

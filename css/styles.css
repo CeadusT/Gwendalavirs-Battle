@@ -1191,8 +1191,24 @@ body.draggingCard * {
 
 /* Pied de carte : set à gauche · médaillon ATK | PV à droite */
 .gw-foot {
-  flex: 0 0 2.4em;
-  background: var(--el-text-bottom,#e8ddc5);
+  /* Plus de bandeau : le texte va jusqu'en bas et contourne les médaillons ATK / PV. */
+  flex: 0 0 0;
+}
+
+/* Réserve le coin bas droit du texte pour les médaillons (1 em de carte = --size × 0,0508). */
+.gw--normal.gw--stats-1 .gw-text::before,
+.gw--normal.gw--stats-2 .gw-text::before {
+  --card-em: calc(var(--size,315px) * .050794);
+  content: "";
+  float: right;
+  width: calc(var(--card-em) * 3.7);
+  height: 100%;
+  margin-right: calc(var(--card-em) * -.94);
+  shape-outside: polygon(100% 0,100% calc(100% - var(--card-em) * 3.5),0 calc(100% - var(--card-em) * 3.5),0 100%,100% 100%);
+}
+
+.gw--normal.gw--stats-2 .gw-text::before {
+  width: calc(var(--card-em) * 6.85);
 }
 
 /* ATK et PV : gros médaillons séparés aux coins du bas (ATK à gauche, PV à droite). */

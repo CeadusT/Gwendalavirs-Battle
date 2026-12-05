@@ -311,7 +311,8 @@ function cardMarkup(c, { quick = false, studio = false } = {}) {
   const showCost = (studio || displaySpires) && c.showSpire !== false;
   const pal = cardPalette(c);
   const kind = cardKind(c);
-  const variant = `gw ${c.fullArt ? 'gw--full' : 'gw--normal'}${isHero ? ' gw--hero' : ''}${kind ? ` gw--${kind}` : ''}`;
+  const statCount = (c.showAttack ? 1 : 0) + (c.showHealth ? 1 : 0);
+  const variant = `gw ${c.fullArt ? 'gw--full' : 'gw--normal'}${isHero ? ' gw--hero' : ''}${kind ? ` gw--${kind}` : ''}${statCount ? ` gw--stats-${statCount}` : ''}`;
   const vars = `--el:${pal.el};--el-light:${pal.light};--el-tint:${pal.tint};--el-text-top:${pal.textTop};--el-text-bottom:${pal.textBottom};--sky-top:${pal.skyTop};--sky-bottom:${pal.skyBottom}`
     + (kind === 'drawing' ? `;--el-pale:${pal.pale};--ink-dark:${pal.inkDark};--ink-mid:${pal.inkMid};--ink-light:${pal.inkLight}` : '');
 
@@ -338,7 +339,7 @@ function cardMarkup(c, { quick = false, studio = false } = {}) {
     c.showAttack ? `<span class="gw-stat gw-stat--attack" title="Attaque">${STAT_ICONS.attack}${c.attack}</span>` : '',
     c.showHealth ? `<span class="gw-stat gw-stat--health" title="Points de vie">${STAT_ICONS.health}${c.health}</span>` : '',
   ].filter(Boolean);
-  const stats = statParts.length ? `<span class="gw-stats">${statParts.join('<i class="gw-statSep" aria-hidden="true"></i>')}</span>` : '';
+  const stats = statParts.length ? `<span class="gw-stats"${zone('stats')}>${statParts.join('<i class="gw-statSep" aria-hidden="true"></i>')}</span>` : '';
   // Gras / italique / souligné du texte se règlent mot par mot, pas sur tout le bloc.
   const textStyle = styleCss({ ...c.textStyle, bold: false, italic: false, underline: false }, DEFAULT_TEXT_STYLE);
 
@@ -349,7 +350,7 @@ function cardMarkup(c, { quick = false, studio = false } = {}) {
     + `<div class="gw-head"${zone('color')}>${cost}<h3 class="gw-name" style="font-size:max(var(--card-name-min,0px),${nameSizeEm(c.name, c.fullArt)}em)"${editable('name')}>${escapeHtml(c.name)}</h3>${element}</div>`
     + `<div class="gw-rules"><div class="gw-type"${zone('color')}>${quill}<span class="gw-typeName"${zone('type')} style="${styleCss(c.typeStyle, DEFAULT_TYPE_STYLE)}">${escapeHtml(c.type)}</span>${subtype}<span class="gw-rarity" style="background:${RARITY_COLORS[c.rarity] || RARITY_COLORS.Commun}" title="Rareté ${escapeHtml(c.rarity)}"></span></div>`
     + `<div class="gw-text" style="${textStyle}"${editable('text')}>${scaledCardText(c.text)}</div></div>`
-    + `<div class="gw-foot"${zone('stats')}>${stats}</div>`
+    + `<div class="gw-foot">${stats}</div>`
     + `${deckCount}</div>`
     // Le set est écrit dans le contour noir, sous le cadre intérieur.
     + `<span class="gw-set"${zone('set')}>${escapeHtml(c.set)}</span></div>`;
