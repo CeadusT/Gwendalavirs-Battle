@@ -75,6 +75,8 @@ function normalizeCard(c) {
     deckLimitOverride: Number(c.deckLimitOverride) > 0 ? Number(c.deckLimitOverride) : null,
     fullArt: c.fullArt === true || c.fullArt === 'true',
     unique: c.unique === true || c.unique === 'true',
+    flavor: String(c.flavor ?? '').trim(),
+    showFlavor: c.showFlavor === true || c.showFlavor === 'true',
     reaction: c.reaction === null || c.reaction === undefined || c.reaction === '' ? null : clamp(Math.round(Number(c.reaction) || 0), 0, MAX_REACTION),
     image,
     textStyle: normalizeFontStyle(c.textStyle, DEFAULT_TEXT_STYLE),
@@ -188,6 +190,9 @@ function taxonomyMenuMarkup(kind, query = '') {
   const q = query.trim().toLocaleLowerCase('fr');
   const values = taxonomyValues(kind).filter(v => !q || v.toLocaleLowerCase('fr').includes(q));
   if (!values.length) return '<div class="taxonomyEmpty">Aucun résultat — clique sur Créer pour ajouter cette valeur.</div>';
+  if (kind === 'subtype') {
+    return values.map(v => `<div class="taxonomyRow"><button type="button" class="taxonomyOption${v === current ? ' active' : ''}" data-value="${escapeHtml(v)}">${escapeHtml(v)}</button><button type="button" class="taxonomyDelete" data-value="${escapeHtml(v)}" title="Supprimer le Sous-type « ${escapeHtml(v)} »" aria-label="Supprimer">×</button></div>`).join('');
+  }
   return values.map(v => `<button type="button" class="taxonomyOption${v === current ? ' active' : ''}" data-value="${escapeHtml(v)}">${escapeHtml(v)}</button>`).join('');
 }
 
@@ -225,6 +230,12 @@ function styleCss(raw, defaults) {
 
 function scaledCardText(html) {
   return sanitizeRichText(html).replace(/\n/g, '<br>').replace(/font-size:\s*(\d+(?:\.\d+)?)px/gi, (_, size) => `font-size:${scaledFontSize(size)}`);
+}
+
+/* Texte d'ambiance (italique, sous le texte de règles) ; non éditable directement sur l'aperçu. */
+function flavorMarkup(c, studio = false) {
+  if (!c?.showFlavor || !c.flavor) return '';
+  return `<span class="gw-flavor"${studio ? ' contenteditable="false" data-zone="flavor"' : ''}>${escapeHtml(c.flavor).replace(/\n/g, '<br>')}</span>`;
 }
 
 function colorClass(c) {
@@ -349,7 +360,7 @@ function cardMarkup(c, { quick = false, studio = false } = {}) {
     + `<div class="gw-shade" aria-hidden="true"></div>`
     + `<div class="gw-head"${zone('color')}>${cost}<h3 class="gw-name" style="font-size:max(var(--card-name-min,0px),${nameSizeEm(c.name, c.fullArt)}em)"${editable('name')}>${escapeHtml(c.name)}</h3>${element}</div>`
     + `<div class="gw-rules"><div class="gw-type"${zone('color')}>${quill}<span class="gw-typeName"${zone('type')} style="${styleCss(c.typeStyle, DEFAULT_TYPE_STYLE)}">${escapeHtml(c.type)}</span>${subtype}<span class="gw-rarity" style="background:${RARITY_COLORS[c.rarity] || RARITY_COLORS.Commun}" title="Rareté ${escapeHtml(c.rarity)}"></span></div>`
-    + `<div class="gw-text" style="${textStyle}"${editable('text')}>${scaledCardText(c.text)}</div></div>`
+    + `<div class="gw-text" style="${textStyle}"${editable('text')}>${scaledCardText(c.text)}${flavorMarkup(c, studio)}</div></div>`
     + `<div class="gw-foot">${stats}</div>`
     + `${deckCount}</div>`
     // Le set est écrit dans le contour noir, sous le cadre intérieur.

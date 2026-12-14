@@ -4096,3 +4096,72 @@ body.draggingCard * {
     grid-column: 1/-1;
   }
 }
+
+/* ---------- Texte d'ambiance (v2.22) ---------- */
+.gw-flavor {
+  display: block;
+  margin-top: .45em;
+  padding-top: .35em;
+  border-top: 1px solid rgba(90,70,40,.35);
+  font-style: italic;
+  font-size: .9em;
+  line-height: 1.3;
+  color: #5a4a35;
+}
+.gw--full .gw-flavor { color: #d9ccb0; border-top-color: rgba(241,232,212,.35); }
+.flavorEditor {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 52px;
+  padding: 9px 10px;
+  border: 1px solid #353b45;
+  border-radius: 8px;
+  background: #11141a;
+  color: #f4edf0;
+  font-family: inherit;
+  font-style: italic;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+/* ---------- Card Studio : carte précédente / suivante (v2.22) ---------- */
+.studioPreviewStage { position: relative; gap: 14px; }
+.studioNav {
+  flex: 0 0 auto;
+  align-self: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #3a414c;
+  background: rgba(20,24,31,.85);
+  color: #f3dc9a;
+  font-size: 30px;
+  line-height: 40px;
+  padding: 0;
+  cursor: pointer;
+  transition: background .15s, transform .15s;
+}
+.studioNav:hover:not(:disabled) { background: #2a303a; transform: scale(1.08); }
+.studioNav:disabled { opacity: .35; cursor: default; }
+.studioNavInfo { text-align: center; font-size: 12px; color: #9aa3b0; margin-top: 6px; min-height: 16px; }
+
+/* ---------- Sous-types : croix de suppression dans la liste (v2.22) ---------- */
+.taxonomyRow { display: flex; align-items: center; gap: 4px; }
+.taxonomyRow .taxonomyOption { flex: 1 1 auto; }
+.taxonomyDelete {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #c0392b;
+  color: #fff;
+  font-size: 14px;
+  line-height: 22px;
+  cursor: pointer;
+  visibility: hidden;
+}
+.taxonomyRow:hover .taxonomyDelete { visibility: visible; }
+.taxonomyDelete:hover { background: #e74c3c; }

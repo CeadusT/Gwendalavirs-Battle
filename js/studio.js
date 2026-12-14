@@ -21,6 +21,8 @@ const sHasReaction = $('#studioHasReaction');
 const sReaction = $('#studioReaction');
 const sImage = $('#studioImage');
 const sText = $('#studioText');
+const sFlavor = $('#studioFlavor');
+const sShowFlavor = $('#studioShowFlavor');
 const liveCard = $('#liveCard');
 const imageDrop = $('#imageDrop');
 const imageFile = $('#studioImageFile');
@@ -112,6 +114,8 @@ function studioCardData() {
     showAttack: sShowAttack.checked,
     showHealth: sShowHealth.checked,
     text: sText.value,
+    flavor: sFlavor.value,
+    showFlavor: sShowFlavor.checked,
     textStyle: { ...textStyle },
     typeStyle: { ...typeStyle },
     subtypeStyle: { ...subtypeStyle },
@@ -139,7 +143,7 @@ function renderLive() {
   applySpellLanguageTo($$('[contenteditable]', liveCard));
 }
 
-for (const input of [sName, sColor, sType, sSubtype, sSet, sSpire, sShowSpire, sAttack, sHealth, sShowAttack, sShowHealth, sLimitOverride, sUnique, sHasReaction, sReaction]) {
+for (const input of [sName, sColor, sType, sSubtype, sSet, sSpire, sShowSpire, sAttack, sHealth, sShowAttack, sShowHealth, sLimitOverride, sUnique, sHasReaction, sReaction, sFlavor, sShowFlavor]) {
   input.addEventListener('input', () => {
     if (input === sType || input === sSubtype) syncTaxonomyDeleteButtons();
     renderLive();
@@ -191,6 +195,13 @@ for (const kind of ['type', 'subtype']) {
     }
   });
   menu.onclick = e => {
+    const del = e.target.closest('.taxonomyDelete');
+    if (del) {
+      e.stopPropagation();
+      closeTaxonomyMenus();
+      deleteTaxonomy(kind, del.dataset.value);
+      return;
+    }
     const option = e.target.closest('.taxonomyOption');
     if (!option) return;
     input.value = option.dataset.value;
@@ -204,13 +215,12 @@ document.addEventListener('click', e => {
 });
 
 function taxonomyExists(kind, value) {
-  return kind === 'type' ? typeExists(value) : customSubtypes.has(value);
+  return kind === 'type' ? typeExists(value) : !!value && (customSubtypes.has(value) || cards.some(c => c.subtype === value));
 }
 
 function syncTaxonomyDeleteButtons() {
   for (const kind of ['type', 'subtype']) {
     const value = taxonomyInput(kind).value.trim();
-    // Seuls les Sous-types créés à la main sont supprimables (les autres viennent des cartes).
     const removable = taxonomyExists(kind, value);
     const button = $(kind === 'type' ? '#deleteType' : '#deleteSubtype');
     button.disabled = !removable;
@@ -254,15 +264,37 @@ function createTaxonomy(kind) {
   flash(`${taxonomyLabel(kind)} « ${value} » créé.`);
 }
 
-function deleteTaxonomy(kind) {
+async function deleteTaxonomy(kind, value = taxonomyInput(kind).value.trim()) {
   const input = taxonomyInput(kind);
-  const value = input.value.trim();
   const label = taxonomyLabel(kind);
   if (!taxonomyExists(kind, value)) {
     flash(`Sélectionne un ${label} existant à supprimer.`);
     return;
   }
-  const used = cards.filter(c => (kind === 'type' ? c.type : c.subtype) === value).length;
+  const users = cards.filter(c => (kind === 'type' ? c.type : c.subtype) === value);
+  const used = users.length;
+  // Un Sous-type utilisé par des cartes : on le retire de ces cartes (après confirmation).
+  if (kind === 'subtype') {
+    const names = users.slice(0, 6).map(c => `• ${c.name}`).join('\n') + (used > 6 ? `\n… et ${used - 6} autre${used - 6 > 1 ? 's' : ''}` : '');
+    const question = used
+      ? `Supprimer le Sous-type « ${value} » ?\n\nIl sera retiré de ${used} carte${used > 1 ? 's' : ''} :\n${names}`
+      : `Supprimer définitivement le Sous-type « ${value} » ?`;
+    if (!confirm(question)) return;
+    for (const c of users) {
+      if (isBaseId(c.id)) editedBase[c.id] = { ...(editedBase[c.id] || c), subtype: '' };
+      else {
+        const i = customCards.findIndex(x => x.id === c.id);
+        if (i >= 0) customCards[i] = { ...customCards[i], subtype: '' };
+      }
+    }
+    customSubtypes.delete(value);
+    if (input.value.trim() === value) input.value = '';
+    if (used) await saveCardData();
+    cardsChanged();
+    taxonomiesChanged();
+    flash(used ? `Sous-type « ${value} » supprimé et retiré de ${used} carte${used > 1 ? 's' : ''}.` : `Sous-type « ${value} » supprimé.`);
+    return;
+  }
   if (used) {
     alert(`Impossible de supprimer « ${value} » : ${used} carte${used > 1 ? 's l’utilisent' : ' l’utilise'}. Modifie d’abord ${used > 1 ? 'ces cartes' : 'cette carte'}.`);
     return;
@@ -402,7 +434,7 @@ function handleFormatShortcut(e) {
 
 sText.addEventListener('input', () => {
   const textEl = $('[data-inline-edit="text"]', liveCard);
-  if (textEl) textEl.innerHTML = scaledCardText(sText.value || PREVIEW_TEXT);
+  if (textEl) textEl.innerHTML = scaledCardText(sText.value || PREVIEW_TEXT) + flavorMarkup(studioCardData(), true);
   rememberRichRange();
 });
 sText.addEventListener('mouseup', syncSelectedTextControls);
@@ -478,10 +510,17 @@ spellLang.onchange = () => {
 
 /* ---------- Édition directe sur l'aperçu (nom et texte) ---------- */
 
+/* Texte de règles de l'aperçu, sans le texte d'ambiance (qui se modifie dans le formulaire). */
+function rulesHtmlOf(field) {
+  const clone = field.cloneNode(true);
+  $$('.gw-flavor', clone).forEach(x => x.remove());
+  return clone.innerHTML;
+}
+
 liveCard.addEventListener('input', e => {
   const field = e.target.closest('[data-inline-edit]');
   if (field?.dataset.inlineEdit === 'name') sName.value = field.innerText.replace(/\s*\n\s*/g, ' ').trimStart();
-  if (field?.dataset.inlineEdit === 'text') sText.value = field.innerHTML;
+  if (field?.dataset.inlineEdit === 'text') sText.value = rulesHtmlOf(field);
 });
 liveCard.addEventListener('keydown', e => {
   const field = e.target.closest('[data-inline-edit]');
@@ -495,7 +534,7 @@ liveCard.addEventListener('paste', e => {
   const field = e.target.closest('[data-inline-edit="text"]');
   if (!field) return;
   pasteCleanText(e, field, () => {
-    sText.value = field.innerHTML;
+    sText.value = rulesHtmlOf(field);
     sText.dispatchEvent(new Event('input', { bubbles: true }));
   });
 });
@@ -670,6 +709,8 @@ function fillStudioForm(c) {
   sHasReaction.checked = c?.reaction !== null && c?.reaction !== undefined;
   sReaction.value = String(c?.reaction ?? 1);
   sText.value = c?.text || '';
+  sFlavor.value = c?.flavor || '';
+  sShowFlavor.checked = !!c?.showFlavor;
   textStyle = normalizeFontStyle(c?.textStyle, DEFAULT_TEXT_STYLE);
   typeStyle = normalizeFontStyle(c?.typeStyle, DEFAULT_TYPE_STYLE);
   subtypeStyle = normalizeFontStyle(c?.subtypeStyle, DEFAULT_SUBTYPE_STYLE);
@@ -678,7 +719,46 @@ function fillStudioForm(c) {
   setStudioRarity(c?.rarity || RARITIES[0]);
   $('#editBadge').classList.toggle('hidden', !c);
   setStudioImage(c?.image || '');
+  takeStudioSnapshot();
 }
+
+/* ---------- Passer d'une carte à l'autre (ordre de la bibliothèque) ---------- */
+
+let studioSnapshot = '';
+const studioState = () => JSON.stringify(studioCardData());
+function takeStudioSnapshot() { studioSnapshot = studioState(); syncStudioNav(); }
+const studioDirty = () => studioState() !== studioSnapshot;
+
+function studioOrder() {
+  return libraryOrder.filter(id => cardsById.has(id));
+}
+
+function syncStudioNav() {
+  const order = studioOrder();
+  const i = editingId ? order.indexOf(editingId) : -1;
+  $('#studioPrev').disabled = !order.length;
+  $('#studioNext').disabled = !order.length;
+  $('#studioNavInfo').textContent = order.length ? (i >= 0 ? `Carte ${i + 1} / ${order.length}` : `Nouvelle carte · ${order.length} dans la bibliothèque`) : '';
+}
+
+function studioStep(delta) {
+  const order = studioOrder();
+  if (!order.length) return;
+  if (studioDirty() && !confirm('Cette carte a des modifications non sauvegardées. Passer à la carte suivante sans les garder ?')) return;
+  const i = editingId ? order.indexOf(editingId) : -1;
+  const next = i < 0 ? (delta > 0 ? 0 : order.length - 1) : (i + delta + order.length) % order.length;
+  populateStudio(cardsById.get(order[next]));
+}
+
+$('#studioPrev').onclick = () => studioStep(-1);
+$('#studioNext').onclick = () => studioStep(1);
+document.addEventListener('keydown', e => {
+  if (currentView !== 'studio' || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+  e.preventDefault();
+  studioStep(e.key === 'ArrowLeft' ? -1 : 1);
+});
 
 const resetStudio = () => fillStudioForm(null);
 const populateStudio = c => fillStudioForm(normalizeCard(c));
@@ -717,8 +797,11 @@ $('#saveCard').onclick = async () => {
   saveStudioHistory();
   const stored = await saveCardData();
   cardsChanged();
-  if (!stored) flash('Espace de stockage du navigateur indisponible : la carte n’a pas pu être enregistrée.');
-  else flash(isEdit ? `${name} modifiée et sauvegardée.` : `${name} sauvegardée.`);
+  takeStudioSnapshot();
+  if (!stored) return flash('Espace de stockage du navigateur indisponible : la carte n’a pas pu être enregistrée.');
+  // Toute carte sauvegardée part aussi dans l'onglet Partage, prête à être exportée.
+  addToShare(id);
+  flash(`${name} ${isEdit ? 'modifiée et sauvegardée' : 'sauvegardée'} · ajoutée au Partage.`);
 };
 
 /* ---------- Historique « Créées / modifiées » ---------- */
@@ -790,6 +873,7 @@ $('.rulesBox').addEventListener('input', e => {
 
 function renderStudio() {
   renderLive();
+  syncStudioNav();
   renderStudioList();
   renderRules();
   syncFormatControls();
